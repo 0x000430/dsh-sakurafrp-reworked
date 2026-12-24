@@ -1,6 +1,6 @@
 {
-  "name": "dsh-sakurafrp",
-  "version": "2.4.0",
+  "name": "dsh-sakurafrp-reworked",
+  "version": "1.0.0",
   "type": "module",
   "main": "index.js",
   "description": "DeepSeek Harness 内建的内网穿透面板：托管 SakuraFrp frpc，隧道列表 / 端口自动同步 / 流量统计 / 公网密码门。",
@@ -17,6 +17,8 @@
     "gate.mjs",
     "installer.mjs",
     "paths.mjs",
+    "launch-token.mjs",
+    "data-dir.mjs",
     "client.js",
     "cordis.patch.yml",
     "screenshots.json",
@@ -25,7 +27,8 @@
     "assets/*.png",
     "test-all.mjs",
     "test/*.mjs",
-    "preview-render.mjs"
+    "preview-render.mjs",
+    "LOCAL-PATCH.md"
   ],
   "engines": {
     "node": ">=18.2"

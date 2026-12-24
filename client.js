@@ -2,7 +2,7 @@ window.__ModuleLoader__.load({
   // ⚠️ 必须与 package.json 的 name 完全一致：DSH 的浏览器端模块身份 = 解析出的包名，
   //    写成别的值（如旧的 @local/dsh-natfrp）会让宿主在 boot 时抛
   //    `loaded without registering "<包名>"`，插件 UI 整半侧加载失败。
-  id: 'dsh-sakurafrp',
+  id: 'dsh-sakurafrp-reworked',
   factory(require) {
     const React = require('react')
     const h = React.createElement
@@ -860,7 +860,7 @@ window.__ModuleLoader__.load({
     //
     // 读失败一律退回 true（默认展开）：很多问题只有日志里有答案，
     // 隐私模式 / 存储被禁时不能因此让日志消失。
-    const LOGS_OPEN_KEY = 'dsh-sakurafrp:logsOpen'
+    const LOGS_OPEN_KEY = 'dsh-sakurafrp-reworked:logsOpen'
 
     function readLogsOpenPref() {
       try {
@@ -1423,7 +1423,7 @@ window.__ModuleLoader__.load({
             st.version
               ? h('span', {
                 style: { ...S.hint, marginTop: 0, fontSize: '11px', opacity: 0.65 },
-                title: `dsh-sakurafrp ${st.version}`,
+                title: `dsh-sakurafrp-reworked ${st.version}`,
               }, `v${st.version}`)
               : null,
             h('span', { style: S.badge(frpc.running) },
@@ -1923,7 +1923,7 @@ window.__ModuleLoader__.load({
     // 因此状态点分两处呈现：
     //   · 展开模式：图标不画点，由 CSS 注入的 ::after 画在「文字右侧」（占半个字高）
     //   · 折叠模式：没有文字，把点画在 SVG 内部右上角
-    const SIDEBAR_CSS_ID = 'dsh-sakurafrp/sidebar-dot.css'
+    const SIDEBAR_CSS_ID = 'dsh-sakurafrp-reworked/sidebar-dot.css'
 
     function ensureSidebarCss() {
       if (typeof document === 'undefined') return
@@ -2003,7 +2003,7 @@ body[data-natfrp-mode="narrow"] button[aria-label="内网穿透"] > .natfrp-swit
 }
 `.trim()
       const tag = document.createElement('style')
-      tag.dataset.plugin = 'dsh-sakurafrp'
+      tag.dataset.plugin = 'dsh-sakurafrp-reworked'
       tag.dataset.pluginCss = SIDEBAR_CSS_ID
       tag.textContent = css
       document.head.appendChild(tag)

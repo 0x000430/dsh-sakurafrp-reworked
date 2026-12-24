@@ -12,6 +12,7 @@
 import { homedir } from 'node:os'
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { existsSync } from 'node:fs'
+import { LEGACY_DATA_DIR_NAMES, PLUGIN_DATA_DIR_NAME } from './data-dir.mjs'
 
 /** frpc 可执行文件名（Windows 带 .exe）。 */
 export function frpcBinaryName(platform = process.platform) {
@@ -107,11 +108,11 @@ export function dshHomeSource(configured, env = process.env) {
 }
 
 /**
- * 插件私有数据目录名（与包名一致）。
+ * 插件私有数据目录名定义在 data-dir.mjs（现为 dsh-sakurafrp-reworked）。
  * frpc 二进制、state.json、token 都放这里：权限天然正确、卸载即清净、
  * 不在 node_modules 里（npm 升级不会冲掉）。
  */
-export const PLUGIN_DATA_DIR_NAME = 'dsh-sakurafrp'
+export { PLUGIN_DATA_DIR_NAME } from './data-dir.mjs'
 
 /** 旧版放 frpc 的位置（~/.dsh/bin），保留读取兼容 */
 export const LEGACY_BIN_DIR_NAME = 'bin'
@@ -121,8 +122,10 @@ export const LEGACY_BIN_DIR_NAME = 'bin'
  *
  * 顺序：
  *   1. config.frpcPath                        用户显式指定，最高优先
- *   2. <home>/dsh-sakurafrp/frpc-standalone   插件私有目录（新默认）
- *   3. <home>/bin/frpc-standalone             旧位置，若已存在则沿用（兼容老用户）
+ *   2. <home>/dsh-sakurafrp-reworked/frpc-standalone   插件私有目录（新默认）
+ *   3. <home>/dsh-sakurafrp/frpc-standalone            旧数据目录，迁移未复制成功时沿用
+ *   4. <home>/dsh-natfrp/frpc-standalone               更早的旧数据目录
+ *   5. <home>/bin/frpc-standalone                      最早的位置（兼容老用户）
  *
  * 为什么写和读分开：新装写第 2 项；但如果用户机器上第 3 项已有可用二进制，
  * 不该无视它硬要再下一份 —— 所以「读」时会跳过不存在的项。
@@ -132,7 +135,7 @@ export const LEGACY_BIN_DIR_NAME = 'bin'
  * @param {object} [opts.env] 环境变量（默认 process.env）
  * @param {string} [opts.platform]
  * @param {(p:string)=>boolean} [opts.exists] 存在性判断（可注入便于测试）
- * @returns {{ path: string, source: 'config'|'plugin-data'|'legacy-bin'|'default', home: string, homeSource: string, candidates: Array<{path:string,source:string}> }}
+ * @returns {{ path: string, source: 'config'|'plugin-data'|'previous-data'|'legacy-bin'|'default', home: string, homeSource: string, candidates: Array<{path:string,source:string}> }}
  */
 export function resolveFrpcPath({
   configured,
@@ -157,9 +160,14 @@ export function resolveFrpcPath({
   }
 
   const pluginDataPath = join(home, PLUGIN_DATA_DIR_NAME, bin)
+  const previousDataPaths = LEGACY_DATA_DIR_NAMES.map((name) => ({
+    path: join(home, name, bin),
+    source: 'previous-data',
+  }))
   const legacyBinPath = join(home, LEGACY_BIN_DIR_NAME, bin)
   const candidates = [
     { path: pluginDataPath, source: 'plugin-data' },
+    ...previousDataPaths,
     { path: legacyBinPath, source: 'legacy-bin' },
   ]
 

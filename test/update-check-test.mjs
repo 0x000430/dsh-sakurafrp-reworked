@@ -79,7 +79,7 @@ const home = mkdtempSync(join(tmpdir(), 'dsh-update-check-'))
 process.env.DSH_HOME = home
 
 // 造一个「已装好」的 frpc：内容无所谓，探版本被 mock 掉（见下）
-const binDir = join(home, 'dsh-sakurafrp')
+const binDir = join(home, 'dsh-sakurafrp-reworked')
 mkdirSync(binDir, { recursive: true })
 
 const mod = await import('../index.js')

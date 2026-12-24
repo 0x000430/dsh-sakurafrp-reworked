@@ -31,9 +31,9 @@ const rec = (name, cond, extra = '') => {
   rec('跨盘自定义路径原样显示（不被截成 ~/.dsh/.exe）', d === cross, d)
   rec('跨盘路径不出现半截后缀', !/^~\/\.dsh\/\.[a-z]+$/i.test(d), d)
 
-  const inside = join(home, 'dsh-sakurafrp', 'frpc.exe')
+  const inside = join(home, 'dsh-sakurafrp-reworked', 'frpc.exe')
   rec('home 之下的路径仍缩成 ~/.dsh/...',
-    displayPath(inside, home) === '~/.dsh/dsh-sakurafrp/frpc.exe', displayPath(inside, home))
+    displayPath(inside, home) === '~/.dsh/dsh-sakurafrp-reworked/frpc.exe', displayPath(inside, home))
   rec('home 本身仍是 ~/.dsh', displayPath(home, home) === '~/.dsh', displayPath(home, home))
 }
 
@@ -69,9 +69,9 @@ const rec = (name, cond, extra = '') => {
 // ---------- 3) 旧 state.json 明文密码迁移 ----------
 const home = mkdtempSync(join(tmpdir(), 'dsh-fixes-test-'))
 process.env.DSH_HOME = home
-mkdirSync(join(home, 'dsh-sakurafrp'), { recursive: true })
+mkdirSync(join(home, 'dsh-sakurafrp-reworked'), { recursive: true })
 writeFileSync(
-  join(home, 'dsh-sakurafrp', 'state.json'),
+  join(home, 'dsh-sakurafrp-reworked', 'state.json'),
   JSON.stringify({ enabled: false, tunnelId: '', gatePassword: 'legacy-plain-pass' }),
 )
 
@@ -90,11 +90,11 @@ const ctx = {
 mod.apply(ctx, { enabled: false })
 
 {
-  const stateRaw = readFileSync(join(home, 'dsh-sakurafrp', 'state.json'), 'utf8')
+  const stateRaw = readFileSync(join(home, 'dsh-sakurafrp-reworked', 'state.json'), 'utf8')
   const state = JSON.parse(stateRaw)
   rec('state.json 不再包含 gatePassword', !('gatePassword' in state), stateRaw.slice(0, 100))
   rec('state.json 里搜不到明文密码', !stateRaw.includes('legacy-plain-pass'))
-  const pwFile = join(home, 'dsh-sakurafrp', 'gate-password.txt')
+  const pwFile = join(home, 'dsh-sakurafrp-reworked', 'gate-password.txt')
   rec('密码已迁到 0600 密码文件', existsSync(pwFile) && readFileSync(pwFile, 'utf8') === 'legacy-plain-pass')
 }
 
@@ -152,7 +152,7 @@ process.exit(0)
   const postCfg = (patch) => fetch(`${base}/natfrp/api/config`, {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(patch),
   })
-  const stateFile = join(home, 'dsh-sakurafrp', 'state.json')
+  const stateFile = join(home, 'dsh-sakurafrp-reworked', 'state.json')
 
   let r = await postCfg({ clearGatePassword: true })
   rec('清空密码 → 200', r.status === 200, `status=${r.status}`)
@@ -168,7 +168,7 @@ process.exit(0)
 // ---------- 6) 一次 API 失败不能被永久记成「接口异常」 ----------
 {
   // 给插件一个假 token，让 apiOrNull() 真的建出客户端
-  writeFileSync(join(home, 'dsh-sakurafrp', 'token.txt'), 'fake-token-for-test')
+  writeFileSync(join(home, 'dsh-sakurafrp-reworked', 'token.txt'), 'fake-token-for-test')
 
   const realFetch = globalThis.fetch
   let apiMode = 'fail'

@@ -69,12 +69,12 @@ ok('访问密钥默认未配', s.tokenConfigured === false)
 ok('访问密码默认未配', s.gatePasswordConfigured === false)
 
 // ── 不产生任何残留 ──
-ok('首次加载不创建 state.json（没东西可存）', !existsSync(join(home, 'dsh-sakurafrp', 'state.json')))
-ok('首次加载不创建密码文件', !existsSync(join(home, 'dsh-sakurafrp', 'gate-password.txt')))
-ok('首次加载不下载 frpc', !existsSync(join(home, 'dsh-sakurafrp', 'frpc-standalone.exe')))
+ok('首次加载不创建 state.json（没东西可存）', !existsSync(join(home, 'dsh-sakurafrp-reworked', 'state.json')))
+ok('首次加载不创建密码文件', !existsSync(join(home, 'dsh-sakurafrp-reworked', 'gate-password.txt')))
+ok('首次加载不下载 frpc', !existsSync(join(home, 'dsh-sakurafrp-reworked', 'frpc-standalone.exe')))
 
 // 状态文件若存在，也不该含 enabled:true / 旧端口（防止 config 被写回磁盘时夹带）
-const statePath = join(home, 'dsh-sakurafrp', 'state.json')
+const statePath = join(home, 'dsh-sakurafrp-reworked', 'state.json')
 if (existsSync(statePath)) {
   const st = JSON.parse(readFileSync(statePath, 'utf8'))
   ok('state.json 里没有 enabled:true', st.enabled !== true)

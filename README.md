@@ -1,8 +1,11 @@
-# dsh-sakurafrp
+# dsh-sakurafrp-reworked
 
-[![CI](https://github.com/MentholTea/dsh-sakurafrp/actions/workflows/ci.yml/badge.svg)](https://github.com/MentholTea/dsh-sakurafrp/actions/workflows/ci.yml)
-[![npm](https://img.shields.io/npm/v/dsh-sakurafrp.svg)](https://www.npmjs.com/package/dsh-sakurafrp)
-[![license](https://img.shields.io/npm/l/dsh-sakurafrp.svg)](./LICENSE)
+> 本地 reworked 分支，基于上游 `dsh-sakurafrp@2.4.0`，增加了 DSH 0.3.0-rc.4 的启动令牌适配。
+> 包名已改为 `dsh-sakurafrp-reworked`，作为独立 fork 版本号从 `1.0.0` 重新起算。
+> 下文未注明处仍沿用上游的项目说明、仓库链接和安装示例（包名以本仓库的
+> `dsh-sakurafrp-reworked` 为准）。内部 `/natfrp` 路由与 `natfrp_*` Cookie 保持原名；
+> 用户数据目录为 `~/.dsh/dsh-sakurafrp-reworked/`，首次启动会自动把旧
+> `~/.dsh/dsh-sakurafrp/` 中已有的状态、密码、令牌与 frpc 复制过来（不删旧目录）。
 
 DeepSeek Harness 内建的内网穿透面板——**替代 SakuraFrp 启动器**。
 同一台机器上装了本插件后，不需要再开 SakuraLauncher。
@@ -13,7 +16,7 @@ DeepSeek Harness 内建的内网穿透面板——**替代 SakuraFrp 启动器**
 > Windows + WSL2。请自行审阅源码后再使用；涉及安全敏感场景时请格外谨慎。
 > 代码按 MIT「按原样（AS IS）」提供，不附带任何担保，风险自负。
 >
-> 与「AI 生成即不可靠」无关的部分：**测试是可复核的**。`npm test` 是 25 个套件、700 项
+> 与「AI 生成即不可靠」无关的部分：**测试是可复核的**。`npm test` 当前是 28 个套件、747 项
 > 全离线的断言，其中 `admin-auth-test.mjs` 专门覆盖网关鉴权（7 种路径花招、WS 同权、
 > 改密后旧 cookie 失效）。数字与结论都能自己跑一遍验证，不必只信这段说明。
 
@@ -105,8 +108,8 @@ dsh plugin --profile desktop add dsh-sakurafrp -w
   登录页零外部依赖，登录成功后回到访客原本想去的地址（仅接受站内路径，防开放重定向）
 - **Host 围栏反代**：改写 Host/Origin/Referer/Sec-Fetch-Site 为回环权威，
   透传 WebSocket upgrade，注入非安全上下文 polyfill（crypto.randomUUID / AbortSignal.any）
-- **DSH 二次认证**：实时取 `ctx.connection.authenticatedUrl()` 的 launch token，
-  首次 HTML 导航自动补 `?token=`
+- **DSH 二次认证**：新版从 `webserver/entry-url` 取 Host 进程的 launch token，
+  首次 HTML 导航自动补 `?token=`（同时保留 `ctx.connection.authenticatedUrl()` 旧接口回退）
 - **桌面/浏览器通吃**：外链在 Electron 里走宿主内置浏览器标签，浏览器里走新标签页
 
 `frpc 日志默认展开，并且每 2 秒刷新一次`，不用收起再展开才看到新内容。
@@ -159,12 +162,12 @@ dsh plugin --profile desktop install
 **装完还要做两件事**（frpc 二进制不会被 npm 包携带）：
 
 1. 打开设置页，若提示未装 frpc，点「一键安装」即可——插件会自动按平台/架构从官方
-   接口挑包，下到 `~/.dsh/dsh-sakurafrp/frpc-standalone(.exe)`
+   接口挑包，下到 `~/.dsh/dsh-sakurafrp-reworked/frpc-standalone(.exe)`
    （也可以自己下好放到同一路径，或把 `frpcPath` 指到任意位置）
 2. 重启 DSH → 设置页填访问密钥 → 下拉选隧道 → 设公网密码
 
-frpc 默认取 `~/.dsh/dsh-sakurafrp/frpc-standalone(.exe)`；旧版本放在
-`~/.dsh/bin/` 的会被继续沿用，不必重下。`frpc -V` 输出应含 `sakura`。
+frpc 默认取 `~/.dsh/dsh-sakurafrp-reworked/frpc-standalone(.exe)`；旧版本放在
+`~/.dsh/dsh-sakurafrp/` 或 `~/.dsh/bin/` 的会被继续沿用，不必重下。`frpc -V` 输出应含 `sakura`。
 
 ---
 
@@ -211,13 +214,13 @@ frpc 默认取 `~/.dsh/dsh-sakurafrp/frpc-standalone(.exe)`；旧版本放在
 | 键 | 默认 | 说明 |
 |---|---|---|
 | `enabled` | `false` | 插件启用（设置页可改，持久化到 state.json）。新装默认关闭，避免装完就把 DSH 挂上公网 |
-| `frpcPath` | `~/.dsh/dsh-sakurafrp/frpc-standalone(.exe)` | frpc 路径（旧 `~/.dsh/bin/` 下的也会被沿用） |
+| `frpcPath` | `~/.dsh/dsh-sakurafrp-reworked/frpc-standalone(.exe)` | frpc 路径（旧 `~/.dsh/dsh-sakurafrp/`、`~/.dsh/bin/` 下的也会被沿用） |
 | `tunnelId` | — | 隧道 ID（设置页下拉选择后持久化） |
 | `tokenFile` | — | 访问密钥文件（优先级最高；设置页写密钥即写此文件） |
 | `tokenRef` | `NATFRP_TOKEN` | tokenFile 为空时走 DSH credentials |
 | `gatePort` | — | 网关端口 = 隧道面板的「本地端口」。留空 = 未设置，网关不监听、frpc 不启动 |
 | `gateHost` | `127.0.0.1` | 网关监听地址。frpc 同机时无需对外监听；改成 `0.0.0.0` 会给局域网开一条绕过密码门的入口 |
-| `gatePassword` | — | 公网密码；也可用设置页写（落 `~/.dsh/dsh-sakurafrp/gate-password.txt`，**不写入 state.json**） |
+| `gatePassword` | — | 公网密码；也可用设置页写（落 `~/.dsh/dsh-sakurafrp-reworked/gate-password.txt`，**不写入 state.json**） |
 | `autoAlign` | `true` | 启动前自动把隧道「本地端口」改成 `gatePort` |
 | `maxLogLines` | `500` | 日志环形缓冲行数 |
 
@@ -312,12 +315,27 @@ BEFORE: gridCols="980px 0px 0px"   centerW=0
 AFTER : gridCols="56px 924px 0px"  centerW=924
 ```
 
-网关现在注入一段幂等脚本（`POLYFILL_HTML` 里 `data-natfrp-gridfix`），**只摘除命中该选择器的那条声明**，
-插件其余样式原样保留；并监听样式重插以保持生效。不改第三方插件文件，重启 DSH 后自动起作用。
+网关注入一段幂等脚本（`POLYFILL_HTML` 里 `data-natfrp-gridfix`），对**没有配套
+`_centerCol` 放置规则**的样式表精确摘除这条错误声明，并监听样式重插以保持生效。
+不改第三方插件文件，重启 DSH 后自动起作用。
+
+**2026-12-24：与 dsh-pocket 的手机端布局冲突修复。** `dsh-pocket`
+（样式表标记 `@dsh-external/dsh-mobile-nav`）也会写
+`[data-mobile-nav="frame"]{grid-template-columns:minmax(0,1fr) 0 0 !important}`，
+但它在同一张表里还提供
+`[data-mobile-nav="frame"] [class*="_centerCol"]{grid-column:1 !important}`，
+是正常的抽屉布局。旧 gridfix 只删了前一条、留下配套规则：frame 轨道是
+`0px 390px 0px`，`centerCol` 却被固定到 0px 的第 1 列，主内容宽 0。表现正是
+**会话列表能看到、点任意会话后主区域空白，改桌面模式就正常**。
+现在 gridfix 删除前先检查同表有没有把 `_centerCol` 放回第 1 列的配套规则；
+有则整张跳过（也直接跳过 dsh-pocket 自己的样式表）。旧 `dsh-web-mobile`
+那种只有错误 grid 声明、没有配套规则的样式仍会按原逻辑修复。
+回归用例：`test/mobile-gridfix-test.mjs`。
 
 | 现象 | 真正的成因 | 处置 |
 |---|---|---|
 | 白屏，但桌宠正常显示 | 移动端样式把 `grid-template-columns` 覆成 `1fr 0 0`，主内容列宽 0（见上） | 网关注入 `data-natfrp-gridfix` 精确摘除该声明；或关掉 Edge「桌面版网站」 |
+| 手机能看会话列表，点会话后主区域空白；桌面模式正常 | gridfix 误删 dsh-pocket 的 grid 声明，留下它的 `_centerCol` 配套规则，主内容列宽 0 | 已修：gridfix 跳过带配套规则的样式表（`test/mobile-gridfix-test.mjs`） |
 | 勾选框点不动 | 须知页单选框仅 13px，低于触摸命中下限；且需先滚到文末 | 网关注入 `@media(max-width:768px)` 把勾选框放大到 24px |
 | 向右滑出侧边栏，立刻自动收回 | 窄视口 DSH 走 drawer：全屏 `drawerMask`（`pointer-events:auto`）带 `onClick → toggleSidebar()`，与 `dsh-web-mobile` 的边缘手势（`START_ZONE_RATIO=0.45`）抢同一次触摸，滑动收尾的合成 click 落到遮罩上就关闭 | 用左上角按钮开关；逐帧拖拽必与遮罩抢事件，属第三方插件与宿主 drawer 的手势冲突 |
 | 「重定向次数过多，清 Cookie」 | DSH 会话 cookie 名绑定 `host:port`，端口一变就对不上；旧逻辑补太多或补太少 | 已修，见下一节 |
@@ -360,7 +378,7 @@ DSH 的会话 cookie 名是 `dsh-auth-<base64url(sha256(host:port))>`，**名字
 也是拿一个临时 `DSH_HOME` 跑冷启动）。
 
 ```powershell
-npm test                 # 25 个套件、700 项，串行跑并汇总
+npm test                 # 28 个套件、747 项，串行跑并汇总
 npm test -- path         # 只跑名字含关键字的套件
 ```
 

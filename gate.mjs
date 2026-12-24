@@ -50,8 +50,30 @@ export const POLYFILL_HTML = [
     var removed=0;
     var sheets=Array.from(document.styleSheets||[]);
     for(var i=0;i<sheets.length;i++){
+      /* 2026-12-24 二次回归：dsh-pocket 的移动端样式（data-plugin
+         "@dsh-external/dsh-mobile-nav"）也会把 frame 的列压成 1fr 0 0，
+         但它同时自带 [class*="_centerCol"]{grid-column:1!important} 把主内容
+         放回第 1 列——那是它正常的抽屉布局。旧脚本只删前一条、留着配套规则，
+         结果 centerCol 落进 0px 列：会话列表看得到，点进去主区域空白。
+         只读不删：遇到带这种「主内容回第 1 列」配套规则的样式表整张跳过，
+         并且绝不改 dsh-pocket 自己的样式表。 */
+      var owner=sheets[i].ownerNode;
+      var ownerData=owner&&owner.dataset;
+      if(ownerData&&String(ownerData.plugin||'')==='@dsh-external/dsh-mobile-nav') continue;
       var rules; try{ rules=sheets[i].cssRules }catch(e){ continue }
       if(!rules) continue;
+      var paired=false;
+      var findCenterGuard=function(list){
+        for(var k=0;k<list.length;k++){
+          var q=list[k]; if(!q) continue;
+          if(q.cssRules&&q.selectorText===undefined){ if(findCenterGuard(q.cssRules)) return true; continue }
+          if(!q.selectorText||q.selectorText.indexOf('_centerCol')<0||!q.style) continue;
+          var gc=String(q.style.getPropertyValue('grid-column')||'').replace(/\\s+/g,' ').trim();
+          if(gc==='1'||gc==='1 / -1') return true;
+        }
+        return false;
+      };
+      if(findCenterGuard(rules)) continue;
       /* 递归扫描：规则组可能嵌在 @media / @supports / @layer 任意层级，
          只按「选择器命中 + grid-template-columns 的值形态」判定，不依赖外层结构。 */
       (function scan(list){

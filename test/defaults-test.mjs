@@ -73,8 +73,8 @@ ok('新装本机端口为空', s?.gatePort === null, `gatePort=${JSON.stringify(
 ok('没端口时网关不监听', s?.gateRunning === false, `gateRunning=${s?.gateRunning}`)
 ok('新装没有访问密钥', s?.tokenConfigured === false)
 
-const dataState = existsSync(join(home, 'dsh-sakurafrp', 'state.json'))
-  ? JSON.parse(readFileSync(join(home, 'dsh-sakurafrp', 'state.json'), 'utf8'))
+const dataState = existsSync(join(home, 'dsh-sakurafrp-reworked', 'state.json'))
+  ? JSON.parse(readFileSync(join(home, 'dsh-sakurafrp-reworked', 'state.json'), 'utf8'))
   : {}
 ok('新装不往 state.json 里写默认端口', !('gatePort' in dataState),
   JSON.stringify(Object.keys(dataState)))

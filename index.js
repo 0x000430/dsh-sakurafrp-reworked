@@ -1,4 +1,4 @@
-// dsh-sakurafrp — 宿主半侧。
+// dsh-sakurafrp-reworked — 宿主半侧（基于 dsh-sakurafrp 2.4.0 的本地重命名分支）。
 //
 // 数据流：
 //   公网 → frpc(-f 语义, env 鉴权) → 127.0.0.1:<gatePort>(本插件网关)
@@ -10,7 +10,7 @@
 // 先 POST /tunnel/edit 改成 gatePort，再拉起 frpc —— 根治「隧道成功但 502」。
 
 import { createServer } from 'node:http'
-import { readFileSync, mkdirSync, writeFileSync, rmSync, existsSync, rmdirSync, statSync } from 'node:fs'
+import { readFileSync, mkdirSync, writeFileSync, rmSync, existsSync, statSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -19,6 +19,8 @@ import { createFrpcManager } from './frpc.mjs'
 import { createPasswordGate, createGateServer } from './gate.mjs'
 import { installFrpc, checkInstalled, fetchClients, pickAsset, extractSakuraVersion, compareFrpcVersion } from './installer.mjs'
 import { resolveDshHome, resolveFrpcPath, displayPath } from './paths.mjs'
+import { createLaunchTokenResolver } from './launch-token.mjs'
+import { PLUGIN_DATA_DIR_NAME, migrateLegacyDataDir } from './data-dir.mjs'
 
 export const name = 'natfrp'
 export const inject = ['credentials', 'webServer', 'timer', 'connection']
@@ -42,39 +44,12 @@ const PLUGIN_VERSION = (() => {
 // ⚠️ 同样不能直接用 process.env.DSH_HOME：空白串会让 join 出相对路径，
 //    状态文件就落到当前工作目录里了。统一走 resolveDshHome。
 const DSH_HOME = resolveDshHome()
-// 目录名与包名一致（dsh-sakurafrp）。旧版用 dsh-natfrp，下面做一次性迁移。
-const DATA_DIR = join(DSH_HOME, 'dsh-sakurafrp')
-const LEGACY_DATA_DIR = join(DSH_HOME, 'dsh-natfrp')
+// 新数据目录：$DSH_HOME/dsh-sakurafrp-reworked。
+// 旧版目录 dsh-sakurafrp（及更早的 dsh-natfrp）如存在，会在加载时复制到新目录。
+const DATA_DIR = join(DSH_HOME, PLUGIN_DATA_DIR_NAME)
 const STATE_PATH = join(DATA_DIR, 'state.json')
 const PASSWORD_FILE = join(DATA_DIR, 'gate-password.txt')
-
-/**
- * 一次性迁移旧状态目录（包名从 dsh-natfrp 改为 dsh-sakurafrp）。
- *
- * ⚠️ 用「复制」而不是 rename：旧包可能仍被安装着，rename 会把它的状态目录搬走，
- *    让它下一轮读不到 state.json 与网关密码。
- * 只在「新目录没有 state.json、旧目录有」时动作；失败静默（退化为首次使用）。
- */
-function migrateLegacyDataDir() {
-  try {
-    if (existsSync(STATE_PATH)) return // 新位置已有状态，不覆盖
-    if (!existsSync(LEGACY_DATA_DIR)) return
-    let copied = 0
-    mkdirSync(DATA_DIR, { recursive: true })
-    for (const file of ['state.json', 'gate-password.txt']) {
-      const from = join(LEGACY_DATA_DIR, file)
-      if (!existsSync(from)) continue
-      try {
-        writeFileSync(join(DATA_DIR, file), readFileSync(from), { mode: 0o600 })
-        copied += 1
-      } catch { /* 单文件失败不影响其它 */ }
-    }
-    if (copied === 0) {
-      try { rmdirSync(DATA_DIR) } catch { /* 不留空目录，避免下次误判已迁移 */ }
-    }
-  } catch { /* 权限/IO 问题 —— 退化为重新配置 */ }
-}
-migrateLegacyDataDir()
+const DATA_MIGRATION = migrateLegacyDataDir(DSH_HOME)
 
 /**
  * 是否属于本插件的管理路由。
@@ -132,6 +107,13 @@ export function apply(ctx, config = {}) {
   const logInfo = (...a) => emit(['info', 'log'], a)
   const logWarn = (...a) => emit(['warn', 'info', 'log'], a)
   const logError = (...a) => emit(['error', 'warn', 'log'], a)
+  if (DATA_MIGRATION.copied.length) {
+    const names = DATA_MIGRATION.copied.map((x) => x.name).join(', ')
+    logInfo(`natfrp: 已从旧数据目录迁移到 ${DATA_DIR}（${names}）`)
+  }
+  for (const error of DATA_MIGRATION.errors) {
+    logWarn(`natfrp: 迁移旧数据文件 ${error.name} 失败：${error.error}`)
+  }
 
   // ---------- 配置与状态 ----------
 
@@ -280,6 +262,60 @@ export function apply(ctx, config = {}) {
    *    之后 DSH 真正监听上来了，网关仍然把请求转发到 0 端口，全部 502。
    */
   const dshPortNow = () => Number(ctx.webServer?.port) || cfg.dshPort || 0
+
+  /**
+   * DSH 浏览器启动令牌（用于让通过密码门的访客免去 DSH 的第二次登录）。
+   *
+   * 新版 DSH 已移除 connection.authenticatedUrl()，由 host-authentication-token
+   * 在 webserver/entry-url 事件里贡献带 ?token= 的入口。这里同时支持：
+   *   1. 监听 webserver/entry-url（必须带 { global: true }，见 dsh-pocket #239）；
+   *   2. 缓存为空时按需主动触发一次 entry-url（WebApp 只发一次，可能早于本插件加载）；
+   *   3. 老版本 DSH 的 connection.authenticatedUrl() 回退。
+   *
+   * 令牌只在本进程内存中使用，绝不写日志或落盘；不要让日志输出 token 本身。
+   */
+  const launchTokenResolver = createLaunchTokenResolver({
+    requestEntryUrls: (baseUrl, entries) => {
+      if (!baseUrl || typeof ctx.emit !== 'function') return
+      ctx.emit(ctx.webServer, 'webserver/entry-url', baseUrl, entries)
+    },
+  })
+  let offEntryUrl = null
+  const onEntryUrl = (baseUrl, entries) => launchTokenResolver.onEntryUrl(baseUrl, entries)
+  try {
+    // webserver/* 事件以 WebServer 为分发主体；不显式 global 订阅会收不到。
+    offEntryUrl = ctx.on?.('webserver/entry-url', onEntryUrl, { global: true }) ?? null
+  } catch {
+    try { offEntryUrl = ctx.on?.('webserver/entry-url', onEntryUrl) ?? null } catch { /* 不支持事件的旧宿主 */ }
+  }
+
+  let loggedLaunchTokenState = ''
+  function resolveDshLaunchToken() {
+    const target = dshPortNow()
+    let token = ''
+    if (target) {
+      try {
+        token = String(launchTokenResolver.getToken(`http://127.0.0.1:${target}/`) ?? '')
+      } catch { /* 保持空，尝试旧 API */ }
+    }
+    if (!token) {
+      // 老版本 DSH 兼容回退（新版里 ctx.connection.authenticatedUrl 不存在，直接返回空）。
+      try {
+        const conn = ctx.connection
+        if (target && conn && typeof conn.authenticatedUrl === 'function') {
+          const u = new URL(conn.authenticatedUrl(`http://127.0.0.1:${target}`))
+          token = u.searchParams.get('token') ?? ''
+        }
+      } catch { /* 旧 API 异常也不能影响密码门和反向代理 */ }
+    }
+    const state = token ? 'ready' : 'empty'
+    if (state !== loggedLaunchTokenState) {
+      loggedLaunchTokenState = state
+      if (token) logInfo('natfrp: DSH 启动令牌已获取，密码门通过后可自动完成 DSH 登录')
+      else logWarn('natfrp: 暂未取得 DSH 启动令牌，远程访问会落到 DSH 自己的登录页')
+    }
+    return token
+  }
 
   /**
    * token 的「可写回退位置」。
@@ -468,18 +504,7 @@ export function apply(ctx, config = {}) {
       host: cfg.gateHost,
       // port 传函数：gate.mjs 每次请求现取，避免把启动瞬间的 undefined 固化成 0
       upstream: { host: '127.0.0.1', port: dshPortNow },
-      launchToken: () => {
-        try {
-          const conn = ctx.connection
-          if (!conn || typeof conn.authenticatedUrl !== 'function') return ''
-          const target = dshPortNow()
-          if (!target) return ''
-          const u = new URL(conn.authenticatedUrl(`http://127.0.0.1:${target}`))
-          return u.searchParams.get('token') ?? ''
-        } catch {
-          return ''
-        }
-      },
+      launchToken: () => resolveDshLaunchToken(),
       onRequest: async (req, res, opts = {}) => {
         const path = String(req.url ?? '')
         if (isAdminPath(path)) {
@@ -1083,7 +1108,7 @@ export function apply(ctx, config = {}) {
           node,
           local_ip: '127.0.0.1',
           local_port: gatePort,
-          note: '由 dsh-sakurafrp 创建',
+          note: '由 dsh-sakurafrp-reworked 创建',
           extra,
         }
         let created
@@ -1740,6 +1765,7 @@ export function apply(ctx, config = {}) {
   else logInfo('natfrp: 插件处于停用状态（设置页可开启）')
 
   ctx.effect(() => async () => {
+    try { offEntryUrl?.() } catch { /* noop */ }
     frpc.stop()
     if (gateServer) await gateServer.close().catch(() => {})
     logInfo('natfrp: 已停止')
