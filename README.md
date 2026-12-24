@@ -1,11 +1,12 @@
 # dsh-sakurafrp-reworked
 
-> 本地 reworked 分支，基于上游 `dsh-sakurafrp@2.4.0`，增加了 DSH 0.3.0-rc.4 的启动令牌适配。
-> 包名已改为 `dsh-sakurafrp-reworked`，作为独立 fork 版本号从 `1.0.0` 重新起算。
-> 下文未注明处仍沿用上游的项目说明、仓库链接和安装示例（包名以本仓库的
-> `dsh-sakurafrp-reworked` 为准）。内部 `/natfrp` 路由与 `natfrp_*` Cookie 保持原名；
-> 用户数据目录为 `~/.dsh/dsh-sakurafrp-reworked/`，首次启动会自动把旧
-> `~/.dsh/dsh-sakurafrp/` 中已有的状态、密码、令牌与 frpc 复制过来（不删旧目录）。
+> 本项目是基于原作者 MentholTea 的 `dsh-sakurafrp@2.4.0` 改进而来的独立 fork，
+> 项目地址：[0x000430/dsh-sakurafrp-reworked](https://github.com/0x000430/dsh-sakurafrp-reworked)。
+> 包名已改为 `dsh-sakurafrp-reworked`，版本号从 `1.0.0` 重新起算。
+> 本 fork **未发布到 npm**，安装包只通过本仓库的 GitHub Releases 分发。
+> 内部 `/natfrp` 路由与 `natfrp_*` Cookie 保持原名；用户数据目录为
+> `~/.dsh/dsh-sakurafrp-reworked/`，首次启动会自动把旧 `~/.dsh/dsh-sakurafrp/`
+> 中已有的状态、密码、令牌与 frpc 复制过来（不删旧目录）。
 
 DeepSeek Harness 内建的内网穿透面板——**替代 SakuraFrp 启动器**。
 同一台机器上装了本插件后，不需要再开 SakuraLauncher。
@@ -16,7 +17,7 @@ DeepSeek Harness 内建的内网穿透面板——**替代 SakuraFrp 启动器**
 > Windows + WSL2。请自行审阅源码后再使用；涉及安全敏感场景时请格外谨慎。
 > 代码按 MIT「按原样（AS IS）」提供，不附带任何担保，风险自负。
 >
-> 与「AI 生成即不可靠」无关的部分：**测试是可复核的**。`npm test` 当前是 28 个套件、747 项
+> 与「AI 生成即不可靠」无关的部分：**测试是可复核的**。`node test-all.mjs` 当前是 28 个套件、747 项
 > 全离线的断言，其中 `admin-auth-test.mjs` 专门覆盖网关鉴权（7 种路径花招、WS 同权、
 > 改密后旧 cookie 失效）。数字与结论都能自己跑一遍验证，不必只信这段说明。
 
@@ -30,17 +31,12 @@ DeepSeek Harness 内建的内网穿透面板——**替代 SakuraFrp 启动器**
 **0. 装插件**
 
 ```powershell
-dsh plugin --profile desktop add dsh-sakurafrp -w
+dsh plugin --profile desktop add https://github.com/0x000430/dsh-sakurafrp-reworked/releases/latest/download/dsh-sakurafrp-reworked.tgz -w
 # web / CLI 场景把 --profile 换成你的 profile 名，例如 --profile web
 ```
 
-> **备选：从 Release tarball 装**（不走 npm，取 GitHub 预构建包，同样是这个版本）：
->
-> ```powershell
-> dsh plugin --profile desktop add https://github.com/MentholTea/dsh-sakurafrp/releases/latest/download/dsh-sakurafrp.tgz -w
-> ```
->
-> 任一条装不上就换另一条。
+本 fork 未发布到 npm，请从本仓库的 GitHub Releases 安装；也可以先下载
+`dsh-sakurafrp-reworked.tgz`，把上面的 URL 换成该文件的本地绝对路径。
 
 重启 DSH。若设置页提示未装 frpc，点一次「一键安装」——插件会按平台/架构自动下载。
 
@@ -131,35 +127,26 @@ Web 设备 → xxx.nyat.app:端口 → SakuraFrp 节点 → frpc(本插件托管
 
 ## 安装（详细）
 
-**方式 A：从 npm 装**（推荐）
+本 fork 没有发布到 npm。推荐从本仓库的 GitHub Release 安装：
 
 ```powershell
-dsh plugin --profile desktop add dsh-sakurafrp -w
-# web / CLI 场景把 --profile 换成你的 profile 名，例如 --profile web
-# 然后重启 DSH
+dsh plugin --profile desktop add https://github.com/0x000430/dsh-sakurafrp-reworked/releases/latest/download/dsh-sakurafrp-reworked.tgz -w
 ```
 
-> 装完请确认 `dsh.profile.bundles` 里有 `dsh-sakurafrp`——没有这一条，DSH 不会加载插件。
-> 正常情况会自动写入；若你看到安装过程报错退出（例如别的插件的构建脚本未获批准），
-> 这一步会被跳过，需要手工补上。
-
-**方式 A2：从 Release tarball 装**（不走 npm，也不需要构建，与方式 A 同版本）
+也可以下载 `dsh-sakurafrp-reworked.tgz` 后用本地绝对路径安装，或从源码以 `link:` 方式安装：
 
 ```powershell
-dsh plugin --profile desktop add https://github.com/MentholTea/dsh-sakurafrp/releases/latest/download/dsh-sakurafrp.tgz -w
-```
-
-**方式 B：从源码装**（不依赖 npm）
-
-```powershell
-git clone https://github.com/MentholTea/dsh-sakurafrp.git
+git clone https://github.com/0x000430/dsh-sakurafrp-reworked.git
 # 在 profile 的 package.json 里：
-#   "dependencies": { "dsh-sakurafrp": "link:<克隆目录绝对路径>" }
-# 并把 "dsh-sakurafrp" 加进 dsh.profile.bundles
+#   "dependencies": { "dsh-sakurafrp-reworked": "link:<克隆目录绝对路径>" }
+# 并把 "dsh-sakurafrp-reworked" 加进 dsh.profile.bundles
 dsh plugin --profile desktop install
 ```
 
-**装完还要做两件事**（frpc 二进制不会被 npm 包携带）：
+> 如果以前装过原版 `dsh-sakurafrp`，请先移除或停用它，并确认 `dsh.profile.bundles`
+> 里只有新的 `dsh-sakurafrp-reworked`。两个包不能同时运行。
+
+**装完还要做两件事**（frpc 二进制不会被安装包携带）：
 
 1. 打开设置页，若提示未装 frpc，点「一键安装」即可——插件会自动按平台/架构从官方
    接口挑包，下到 `~/.dsh/dsh-sakurafrp-reworked/frpc-standalone(.exe)`
@@ -378,14 +365,14 @@ DSH 的会话 cookie 名是 `dsh-auth-<base64url(sha256(host:port))>`，**名字
 也是拿一个临时 `DSH_HOME` 跑冷启动）。
 
 ```powershell
-npm test                 # 28 个套件、747 项，串行跑并汇总
-npm test -- path         # 只跑名字含关键字的套件
+node test-all.mjs        # 28 个套件、747 项，串行跑并汇总
+node test-all.mjs path   # 只跑名字含关键字的套件
 ```
 
-`npm test` 等价于 `node test-all.mjs`。单跑某一个：`node test/order-test.mjs`。
+不需要 npm 登录或安装额外依赖。单跑某一个：`node test/order-test.mjs`。
 
-> 测试文件随包发布（`files` 里包含 `test-all.mjs` 与 `test/*.mjs`），
-> 所以 `npm install` 之后**也能直接跑 `npm test`**，不必先 clone 仓库。
+> 测试文件随安装包发布（`files` 里包含 `test-all.mjs` 与 `test/*.mjs`），
+> 所以解压安装包后也能直接运行 `node test-all.mjs`，不必先 clone 仓库。
 >
 > 仓库用 `.gitattributes` 把换行符钉成 LF。部分断言用正则检查源码结构
 > （如 `/note: '...',\n\s+extra,/`），CRLF 检出会让 `\n` 匹配不到 `\r\n`，
@@ -395,7 +382,7 @@ npm test -- path         # 只跑名字含关键字的套件
 |---|---|---|
 | `verify.mjs` | 31 | 模块级 + 网关全链路（API 客户端 / frpc 解析 / 密码门 / 围栏 / WS 透传） |
 | `order-test.mjs` | 68 | 四步解锁顺序、表单排布、按钮文案与出现条件 |
-| `paths-test.mjs` | 51 | frpc / DSH home 路径解析（含 `$DSH_HOME` 空白、`PROFILE_DIR` 反推） |
+| `paths-test.mjs` | 54 | frpc / DSH home 路径解析（含 `$DSH_HOME` 空白、`PROFILE_DIR` 反推、旧数据目录回退） |
 | `tunnel-create-test.mjs` | 50 | 新建隧道（端口来源、`extra.auto_https`、官方告警回传） |
 | `tunnel-delete-test.mjs` | 27 | 删除隧道（`deleted` / `failed` 语义、当前隧道状态清理、失败不误伤） |
 | `progressive-test.mjs` | 59 | 渐进解锁派生状态与提示语 |
@@ -412,12 +399,15 @@ npm test -- path         # 只跑名字含关键字的套件
 | `defaults-test.mjs` | 19 | 配置默认值 |
 | `update-check-test.mjs` | 15 | 手动检查更新（结论 / 60s 节流 / 连点拦截 / hooks 规则） |
 | `scroll-test.mjs` | 14 | 主面板滚动容器链 |
-| `state-test.mjs` | 12 | `state.json` 持久化与坏文件兜底 |
+| `state-test.mjs` | 29 | `state.json` 持久化、旧数据目录复制迁移、新状态不被覆盖 |
 | `switch-test.mjs` | 11 | 侧边栏开关状态机（乐观更新 / 连点保护） |
 | `density-test.mjs` | 11 | 面板信息密度与读屏高度 |
 | `fresh-install-test.mjs` | 10 | 全新安装的冷启动形态 |
 | `credential-token-test.mjs` | 5 | `tokenRef` → DSH credentials 读写 |
 | `gate-redirect-test.mjs` | 12 | 网关 token 补发与重定向循环（补一次即停 / 存不住 cookie 时给说明页 / 自愈仅一次） |
+| `launch-token-test.mjs` | 11 | 新版 DSH `webserver/entry-url` 启动令牌解析、过滤与冷却 |
+| `dsh-auto-login-test.mjs` | 10 | 密码门 → 启动令牌 → `dsh-auth-*` Cookie → 应用（无 DSH 二次登录页） |
+| `mobile-gridfix-test.mjs` | 6 | 不误删 dsh-pocket 移动端 grid 的配套 `_centerCol` 规则 |
 
 界面走查用 `preview-render.mjs`：它用极简 React 桩把真实的 `Panel` 渲染成静态 HTML，
 可导出 `ready` / `fresh` / `create` / `noport` 四种形态，再用无头浏览器截图核对。

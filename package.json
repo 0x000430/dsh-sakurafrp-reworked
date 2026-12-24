@@ -57,11 +57,11 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/MentholTea/dsh-sakurafrp.git"
+    "url": "git+https://github.com/0x000430/dsh-sakurafrp-reworked.git"
   },
-  "homepage": "https://github.com/MentholTea/dsh-sakurafrp#readme",
+  "homepage": "https://github.com/0x000430/dsh-sakurafrp-reworked#readme",
   "bugs": {
-    "url": "https://github.com/MentholTea/dsh-sakurafrp/issues"
+    "url": "https://github.com/0x000430/dsh-sakurafrp-reworked/issues"
   },
   "keywords": [
     "dsh",
@@ -76,7 +76,10 @@
     "内网穿透"
   ],
   "license": "MIT",
-  "author": "MentholTea",
+  "author": "0x000430",
+  "contributors": [
+    "MentholTea (original author)"
+  ],
   "scripts": {
     "test": "node test-all.mjs",
     "preview": "node preview-render.mjs"
